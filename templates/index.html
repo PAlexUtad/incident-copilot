@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incident Copilot</title>
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+</head>
+<body>
+    <div class="container">
+    <h1>Incident Copilot</h1>
+    <p class="subtitle">Analyze incident reports and generate structured support output.</p>
+
+    <div class="main-layout">
+        <div class="panel">
+            <h2>Input</h2>
+
+            <label for="incident-description"><b>Incident Description</b></label>
+            <textarea id="incident-description" rows="8" placeholder="Describe the incident here..."></textarea>
+
+            <label for="logs-notes"><b>Logs / Notes (optional)</b></label>
+            <textarea id="logs-notes" rows="8" placeholder="Paste logs, notes, or investigation details here..."></textarea>
+
+            <button id="analyze-button" onclick="analyzeIncident()">Analyze Incident</button>
+        </div>
+
+        <div class="panel">
+            <h2>Assistant Response</h2>
+
+            <div class="result-block">
+                <h3>Summary</h3>
+                <div id="summary-output" class="result-content">No analysis yet.</div>
+            </div>
+
+            <div class="result-block">
+                <h3>Severity</h3>
+                <div id="severity-output" class="result-content">—</div>
+            </div>
+
+            <div class="result-block">
+                <h3>Suspected Area</h3>
+                <div id="area-output" class="result-content">—</div>
+            </div>
+
+            <div class="result-block">
+                <h3>Recommended Next Steps</h3>
+                <ul id="steps-output" class="result-list">
+                    <li>No analysis yet.</li>
+                </ul>
+            </div>
+
+            <div class="result-block">
+                <h3>Stakeholder Update</h3>
+                <div id="stakeholder-output" class="result-content">—</div>
+            </div>
+
+            <div id="error-output"></div>
+        </div>
+    </div>
+</div>
+    <script>
+    async function analyzeIncident() {
+        const incidentDescription = document.getElementById("incident-description").value.trim();
+        const logsNotes = document.getElementById("logs-notes").value.trim();
+        const analyzeButton = document.getElementById("analyze-button");
+        const errorOutput = document.getElementById("error-output");
+
+        if (!incidentDescription) {
+            errorOutput.textContent = "Please enter an incident description.";
+            return;
+        }
+
+        errorOutput.textContent = "";
+        analyzeButton.disabled = true;
+        analyzeButton.textContent = "Analyzing...";
+
+        try {
+            const response = await fetch("/analyze", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    incident_description: incidentDescription,
+                    logs_notes: logsNotes
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                errorOutput.textContent = data.error || "Something went wrong.";
+                return;
+            }
+
+            document.getElementById("summary-output").textContent = data.summary;
+            document.getElementById("severity-output").textContent = data.severity;
+            document.getElementById("area-output").textContent = data.suspected_area;
+
+            const stepsOutput = document.getElementById("steps-output");
+            stepsOutput.innerHTML = "";
+
+            data.next_steps.forEach(function(step) {
+                const li = document.createElement("li");
+                li.textContent = step;
+                stepsOutput.appendChild(li);
+            });
+
+            document.getElementById("stakeholder-output").textContent = data.stakeholder_update;
+        } catch (error) {
+            errorOutput.textContent = "Could not reach the server.";
+        } finally {
+            analyzeButton.disabled = false;
+            analyzeButton.textContent = "Analyze Incident";
+        }
+    }
+</script>
+</body>
+</html>
